@@ -1,0 +1,8 @@
+node_modules/
+dist/
+coverage/
+*.log
+.env
+# Contains personal application code; not for the public repo
+instructions.txt
+docs/
