@@ -69,7 +69,7 @@ Testid kasutavad päris `findings.json` faili, seega numbrid testides (1002 leid
 Parameetrid:
 
 - `type` võib olla korduv (`type=ip&type=domain`) või komadega (`type=ip,domain`).
-- `from` ja `to` on ISO kuupäevad. Ainult kuupäevaga `to` (`2026-10-01`) tähendab selle päeva lõppu (UTC).
+- `from` ja `to` on ISO kuupäevad. Ainult kuupäev (`2026-10-01`) tähendab kalendripäeva Eesti aja järgi (`Europe/Tallinn`, suve- ja talveaeg arvestatud), nagu kasutajaliides aegu näitab: `from` on päeva algus, `to` päeva lõpp. Võimatu kuupäev (`2026-02-30`) annab vastuse 400.
 - `limit` on vahemikus 1–200, vaikimisi 50.
 - Tundmatu tüüp või vigane kuupäev annab vastuse 400 koos selgitusega.
 - `highlights` on `[algus, lõpp)` vahemikud algses tekstis. Kasutajaliides ehitab nende põhjal `<mark>` elemendid, HTML-i serverist ei tule.
@@ -80,7 +80,7 @@ Otspunkt `POST /mcp` järgib [MCP spetsifikatsiooni 2026-07-28](https://modelcon
 
 | Tööriist | Sisend | Väljund (`structuredContent`) |
 |---|---|---|
-| `search_findings` | `query`, valikulised `type[]`, `caseId`, `from`, `to`, `limit` (1–50) | `{ total, items[] }` |
+| `search_findings` | `query`, valikulised `type[]`, `caseId`, `from`, `to`, `limit` (1–50), `offset` | `{ total, items[], nextOffset }`; kui `nextOffset` ei ole `null`, saab järgmise lehe |
 | `get_finding` | `id` | `{ finding, relatedIds }`; tundmatu ID annab `isError: true` |
 | `list_cases` | – | `{ cases: [{ caseId, count, types }] }` |
 

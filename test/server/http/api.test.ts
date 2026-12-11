@@ -104,3 +104,10 @@ describe('lists', () => {
     expect(res.headers['content-type']).toMatch(/json/);
   });
 });
+
+describe('date filters in the UI time zone', () => {
+  it('a finding at 01:28 Tallinn time on Oct 1 is in from=2026-10-01', async () => {
+    const r = (await get('/api/findings?from=2026-10-01&to=2026-10-01&limit=200')).json();
+    expect(r.items.map((h: { finding: { id: string } }) => h.finding.id)).toContain('F-10318');
+  });
+});

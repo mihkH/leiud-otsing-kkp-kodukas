@@ -91,6 +91,18 @@ describe('MCP /mcp (2026-07-28)', () => {
     expect(items.every((i) => i.type === 'wallet' && i.caseIds.includes('C-104'))).toBe(true);
   });
 
+  it('search_findings pages with offset and nextOffset', async () => {
+    const first = (await callTool('search_findings', { query: '', type: ['ip'], limit: 50 })).json.result.structuredContent;
+    expect(first.total).toBeGreaterThan(100);
+    expect(first.nextOffset).toBe(50);
+    const second = (await callTool('search_findings', { query: '', type: ['ip'], limit: 50, offset: 50 })).json.result.structuredContent;
+    expect(second.items[0].id).not.toBe(first.items[0].id);
+    expect(second.nextOffset).toBe(100);
+    const last = (await callTool('search_findings', { query: '', type: ['ip'], limit: 50, offset: first.total - 1 })).json.result.structuredContent;
+    expect(last.items).toHaveLength(1);
+    expect(last.nextOffset).toBeNull();
+  });
+
   it('search_findings reports bad input as a tool error', async () => {
     const { json } = await callTool('search_findings', { query: 'x', from: 'garbage' });
     expect(json.result?.isError ?? Boolean(json.error)).toBe(true);

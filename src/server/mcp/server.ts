@@ -67,23 +67,30 @@ export function createFindingsMcpServer(store: FindingsStore): McpServer {
       title: 'Search findings',
       description:
         'Free-text search over findings by entity and notes (Estonian or English, prefix and typo tolerant), ' +
-        'with optional filters. An empty query lists findings newest first. ' +
+        'with optional filters. An empty query lists findings newest first. Results are paged: ' +
+        'when nextOffset is not null, call again with offset=nextOffset to get the rest. ' +
         UNTRUSTED_NOTICE,
       inputSchema: z.object({
         query: z.string().max(500).describe('Free text, e.g. "phishing", "Öökull", "198.51.100", part of a wallet'),
         type: z.array(findingType).optional().describe('Only these finding types'),
         caseId: z.string().optional().describe('Only findings of this case, e.g. "C-104"'),
-        from: z.string().optional().describe('observedAt lower bound, ISO 8601 date or date-time'),
-        to: z.string().optional().describe('observedAt upper bound (inclusive), ISO 8601'),
+        from: z.string().optional().describe('observedAt lower bound: ISO 8601 date-time, or a bare date YYYY-MM-DD meaning the start of that day in Europe/Tallinn'),
+        to: z.string().optional().describe('observedAt upper bound (inclusive): ISO 8601 date-time, or a bare date meaning the end of that day in Europe/Tallinn'),
         limit: z.number().int().min(1).max(50).default(20),
+        offset: z.number().int().min(0).default(0).describe('Skip this many results (for paging; use nextOffset)'),
       }),
-      outputSchema: z.object({ total: z.number(), items: z.array(summarySchema) }),
+      outputSchema: z.object({
+        total: z.number(),
+        items: z.array(summarySchema),
+        nextOffset: z.number().nullable().describe('Offset of the next page, or null when all results were returned'),
+      }),
       annotations: readOnly,
     },
-    async ({ query, type, caseId, from, to, limit }) => {
+    async ({ query, type, caseId, from, to, limit, offset }) => {
       try {
-        const r = index.search({ q: query, types: type, caseId, from: parseDate(from, 'from'), to: parseDate(to, 'to', true), limit });
-        return ok({ total: r.total, items: r.items.map((h) => summary(h.finding)) });
+        const r = index.search({ q: query, types: type, caseId, from: parseDate(from, 'from'), to: parseDate(to, 'to', true), limit, offset });
+        const end = offset + r.items.length;
+        return ok({ total: r.total, items: r.items.map((h) => summary(h.finding)), nextOffset: end < r.total ? end : null });
       } catch (err) {
         if (err instanceof BadRequestError) return toolError(err.message);
         throw err;
