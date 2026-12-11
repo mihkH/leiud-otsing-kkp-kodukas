@@ -1,0 +1,13 @@
+# podman compose up --build   (or: podman-compose up --build)
+services:
+  leiud-otsing:
+    build:
+      context: .
+      dockerfile: Containerfile
+    image: leiud-otsing
+    ports:
+      - "3000:3000"
+    environment:
+      # Origins allowed to call /mcp from a browser (MCP spec requires Origin validation).
+      MCP_ALLOWED_ORIGINS: "http://localhost:3000,http://127.0.0.1:3000"
+    restart: unless-stopped
