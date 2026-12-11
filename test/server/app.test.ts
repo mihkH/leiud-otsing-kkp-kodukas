@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { buildApp } from '../../src/server/app.js';
 import { loadConfig } from '../../src/server/config.js';
+import { realStore } from './helpers.js';
 
 describe('app', () => {
   it('healthz returns ok', async () => {
-    const app = await buildApp({ store: {} as never, config: loadConfig({}) });
+    const app = await buildApp({ store: await realStore(), config: loadConfig({}) });
     const res = await app.inject({ url: '/healthz' });
     expect(res.statusCode).toBe(200);
     expect(res.json()).toEqual({ status: 'ok' });
