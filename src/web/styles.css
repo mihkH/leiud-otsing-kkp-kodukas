@@ -69,7 +69,15 @@ button { font: inherit; cursor: pointer; border-radius: 3px; }
 .results .entity a { font-weight: 600; }
 .results .case { white-space: nowrap; }
 .results .notes { max-width: 60ch; }
-.flag { display: inline-block; margin-left: 8px; font-family: 'Schibsted Grotesk Variable', system-ui, sans-serif; font-size: 13px; color: var(--accent); border: 1px solid currentColor; border-radius: 3px; padding: 0 5px; }
+.issue-flag { position: relative; display: inline-block; margin-left: 8px; }
+.flag { font: 13px/1.4 'Schibsted Grotesk Variable', system-ui, sans-serif; color: var(--accent); background: transparent; border: 1px solid currentColor; border-radius: 3px; padding: 0 5px; cursor: help; }
+.flag:hover, .issue-flag.open .flag { background: var(--accent); color: var(--panel); }
+.tip { display: none; position: fixed; z-index: 10; width: max-content; max-width: min(360px, 80vw); padding: 10px 12px; background: var(--panel); color: var(--ink); border: 1px solid var(--rule-strong); border-top: 3px solid var(--accent); border-radius: 3px; box-shadow: 0 4px 14px color-mix(in srgb, var(--ink) 18%, transparent); font: 14px/1.45 'Schibsted Grotesk Variable', system-ui, sans-serif; font-weight: 400; white-space: normal; text-align: left; }
+.tip ul { margin: 6px 0; padding-left: 18px; }
+.tip li { margin: 4px 0; }
+.tip code { font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
+.tip-foot { display: block; color: var(--muted); font-size: 13px; }
+.issue-flag.open .tip { display: block; }
 .more { display: block; margin: 16px auto 0; padding: 10px 20px; border: 2px solid var(--rule-strong); background: var(--panel); color: var(--ink); font-weight: 700; }
 .more:hover { border-color: var(--accent); color: var(--accent); }
 

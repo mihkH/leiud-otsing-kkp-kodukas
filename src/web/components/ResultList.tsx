@@ -3,6 +3,7 @@ import type { SearchResult } from '../api';
 import { formatDate } from '../format';
 import { TYPE_LABELS } from '../labels';
 import { Highlight } from './Highlight';
+import { IssueFlag } from './IssueFlag';
 
 export function ResultList({ items }: { items: SearchResult['items'] }) {
   const location = useLocation();
@@ -29,11 +30,7 @@ export function ResultList({ items }: { items: SearchResult['items'] }) {
                   <Link to={`/leid/${encodeURIComponent(f.id)}`} state={{ back: location.search }}>
                     <Highlight text={f.entity} ranges={highlights.entity} />
                   </Link>
-                  {f.dataIssues.length > 0 && (
-                    <span className="flag" title={`Andmeid korrastati: ${f.dataIssues.length}`}>
-                      korrastatud
-                    </span>
-                  )}
+                  <IssueFlag finding={f} />
                 </div>
               </td>
               <td data-l="Tüüp">{TYPE_LABELS[f.type]}</td>
