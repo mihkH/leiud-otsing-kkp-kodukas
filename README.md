@@ -12,7 +12,7 @@ Väike veebirakendus ja MCP-server, millega analüütik saab otsida ja sirvida u
 ### Podmaniga
 
 ```bash
-podman build -t leiud-otsing -f Containerfile .
+podman build --format docker -t leiud-otsing -f Containerfile .
 podman run --rm -p 3000:3000 leiud-otsing
 ```
 
@@ -24,7 +24,11 @@ podman compose up --build
 
 Seejärel ava <http://localhost:3000>. MCP-otspunkt on aadressil `http://localhost:3000/mcp`.
 
-> Märkus: arendusmasinas Podmanit ei olnud, seega konteineri faile ma ise ei käivitanud. Sama tootmisrada (`npm run build` + `npm start`, Node 22) on läbi testitud. `Containerfile` kasutab ametlikku `node:22-alpine` tõmmist ja töötab mitte-root kasutajana.
+- `--format docker` hoiab alles `HEALTHCHECK` juhise. Podmani vaikimisi OCI-formaat jätab selle välja, kuid rakendus töötab ka ilma selleta. `compose.yaml` määrab tervisekontrolli ka ise.
+- Windowsis (Podman + WSL2) ei pruugi `localhost` vastata, sest see lahendub IPv6 aadressiks `::1`. Sel juhul kasuta aadressi <http://127.0.0.1:3000>.
+- `podman compose` vajab eraldi compose-tööriista (`docker-compose` või `podman-compose`). Podman Desktop oskab selle paigaldada.
+
+Kontrollitud Podman 5.8 peal (Windows 11, WSL2): pilt ehitub, konteiner töötab mitte-root kasutajana (`node`), ning veebiliides, API ja MCP vastavad.
 
 ### Ilma konteinerita (Node 22+)
 

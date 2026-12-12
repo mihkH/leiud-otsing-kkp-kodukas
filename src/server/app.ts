@@ -23,7 +23,7 @@ const SECURITY_HEADERS = {
 };
 
 export async function buildApp({ store, config, logger = false }: AppDeps): Promise<FastifyInstance> {
-  const app = Fastify({ logger, maxParamLength: 200 });
+  const app = Fastify({ logger, routerOptions: { maxParamLength: 200 } });
 
   app.addHook('onSend', async (_req, reply) => {
     reply.headers(SECURITY_HEADERS);
