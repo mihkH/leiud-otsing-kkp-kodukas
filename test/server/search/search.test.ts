@@ -122,6 +122,40 @@ describe('FindingsIndex.search', () => {
     expect(r.items.some((h) => h.finding.notes.startsWith('Šifreeritud fail'))).toBe(true);
   });
 
+  describe('finds findings by type name in English and Estonian', () => {
+    const count = (type: string) => index.listTypes().find((t) => t.type === type)!.count;
+    const cases: [string, string][] = [
+      ['wallet', 'wallet'],
+      ['rahakott', 'wallet'],
+      ['krüptorahakott', 'wallet'],
+      ['domeen', 'domain'],
+      ['e-post', 'email'],
+      ['email', 'email'],
+      ['kasutajanimi', 'handle'],
+      ['username', 'handle'],
+      ['pseudonüüm', 'alias'],
+      ['pseudonym', 'alias'],
+    ];
+    for (const [q, type] of cases) {
+      it(`${q} → all ${type} findings`, () => {
+        const r = index.search({ q, limit: 200 });
+        expect(r.items.filter((h) => h.finding.type === type)).toHaveLength(Math.min(200, count(type)));
+      });
+    }
+
+    it('wallet finds only wallets', () => {
+      const r = index.search({ q: 'wallet', limit: 200 });
+      expect(r.total).toBe(count('wallet'));
+      expect(r.items.every((h) => h.finding.type === 'wallet')).toBe(true);
+    });
+
+    it('combines a type word with other words', () => {
+      const r = index.search({ q: 'rahakott phishing', limit: 200 });
+      expect(r.total).toBeGreaterThan(0);
+      expect(r.items.every((h) => h.finding.type === 'wallet' && /phishing|õngitsus/i.test(h.finding.notes))).toBe(true);
+    });
+  });
+
   it('empty query returns everything, newest first', () => {
     for (const q of [undefined, '', '   ']) {
       const r = index.search({ q, limit: 3 });

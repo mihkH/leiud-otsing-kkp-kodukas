@@ -90,7 +90,7 @@ export function SearchPage() {
           type="search"
           value={input}
           onChange={(e) => setInput(e.target.value)}
-          placeholder="Otsi olemi või märkmete järgi, nt Öökull, phishing, 198.51.100"
+          placeholder="Otsi olemi, märkmete või tüübi järgi, nt Öökull, phishing, rahakott, 198.51.100"
           autoFocus
           autoComplete="off"
           spellCheck={false}

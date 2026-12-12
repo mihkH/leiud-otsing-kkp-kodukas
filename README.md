@@ -132,7 +132,7 @@ findings.json ──► normaliseerimine ──► FindingsIndex (MiniSearch, m�
 
 ## Otsing
 
-- **Väljad:** otsitakse olemi (`entity`, kaal 3) ja märkmete (`notes`) järgi.
+- **Väljad:** otsitakse olemi (`entity`, kaal 3) ja märkmete (`notes`, kaal 1) järgi, aga ka tüübi nime järgi nii inglise kui eesti keeles (kaal 0,5): `wallet`, `rahakott` ja `krüptorahakott` leiavad rahakotid, `e-post` ja `email` e-posti aadressid, `kasutajanimi` ja `username` kasutajanimed, `pseudonüüm` ja `alias` pseudonüümid (vt `src/server/search/typeNames.ts`). Tüübisõna saab teistega kombineerida: `rahakott phishing` leiab rahakotid, mille märkmetes on juttu õngitsusest.
 - **Täpitähed:** neid ei arvestata (`Öökull` = `ookull`, `Šifreeritud` = `sifreeritud`). Võrdlus on tõstutundetu.
 - **Eestikeelsed käänded:** iga sõna sobib ka eesliitena, nii et `sisselogimine` leiab `sisselogimisi` ja `õngitsus` leiab `õngitsuskampaanias`. See ei ole päris morfoloogiline analüüs, vaid lihtne ja ennustatav lähendus.
 - **Trükivead:** väike hägusus (umbes üks viga viietähelises sõnas) ainult numbriteta sõnadele. IP-de ja rahakottide puhul oleks hägusus pigem eksitav.

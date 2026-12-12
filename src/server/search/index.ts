@@ -4,6 +4,7 @@ import { foldText } from './fold.js';
 import { computeHighlights, type Highlights } from './highlight.js';
 import { expandTerm } from './synonyms.js';
 import { indexTokens, isCompound, words } from './tokenize.js';
+import { TYPE_NAMES } from './typeNames.js';
 
 export interface SearchParams {
   q?: string;
@@ -42,7 +43,7 @@ export class FindingsIndex {
   readonly findings: Finding[];
   private readonly byId = new Map<string, Finding>();
   private readonly aliases = new Map<string, string>();
-  private readonly mini: MiniSearch<{ id: string; entity: string; notes: string }>;
+  private readonly mini: MiniSearch<{ id: string; entity: string; notes: string; type: string }>;
 
   constructor(result: NormalizeResult) {
     this.findings = result.findings;
@@ -50,20 +51,21 @@ export class FindingsIndex {
     for (const [from, to] of result.aliases) this.aliases.set(from.toUpperCase(), to.toUpperCase());
 
     this.mini = new MiniSearch({
-      fields: ['entity', 'notes'],
+      fields: ['entity', 'notes', 'type'],
       tokenize: (text) => indexTokens(text),
       processTerm: (term) => foldText(term) || null,
       searchOptions: {
         // Query leaves are built by buildQuery(); keep them whole.
         tokenize: (text) => [text],
         processTerm: (term) => term,
-        boost: { entity: 3 },
+        // Type names match many findings, so they weigh least.
+        boost: { entity: 3, notes: 1, type: 0.5 },
         prefix: true,
         fuzzy: (term) => (term.length >= 5 && !/\d/.test(term) ? 0.2 : false),
         combineWith: 'AND',
       },
     });
-    this.mini.addAll(this.findings.map((f) => ({ id: f.id, entity: f.entity, notes: f.notes })));
+    this.mini.addAll(this.findings.map((f) => ({ id: f.id, entity: f.entity, notes: f.notes, type: TYPE_NAMES[f.type].join(' ') })));
   }
 
   search(params: SearchParams): SearchResult {
