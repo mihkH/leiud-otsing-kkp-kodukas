@@ -24,6 +24,7 @@ podman compose up --build
 
 Seejärel ava <http://localhost:3000>. MCP-otspunkt on aadressil `http://localhost:3000/mcp`.
 
+- Peatamiseks vajuta **Ctrl+C** või anna teises terminalis käsk `podman stop <nimi>` (nimi on näha käsuga `podman ps`; `--name leiud` lisamisel saab kasutada nime `leiud`). Server sulgub SIGINT/SIGTERM peale korrektselt.
 - `--format docker` hoiab alles `HEALTHCHECK` juhise. Podmani vaikimisi OCI-formaat jätab selle välja, kuid rakendus töötab ka ilma selleta. `compose.yaml` määrab tervisekontrolli ka ise.
 - Windowsis (Podman + WSL2) ei pruugi `localhost` vastata, sest see lahendub IPv6 aadressiks `::1`. Sel juhul kasuta aadressi <http://127.0.0.1:3000>.
 - `podman compose` vajab eraldi compose-tööriista (`docker-compose` või `podman-compose`). Podman Desktop oskab selle paigaldada.
