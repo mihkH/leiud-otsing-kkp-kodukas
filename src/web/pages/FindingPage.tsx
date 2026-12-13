@@ -5,7 +5,8 @@ import { SourceLink } from '../components/SourceLink';
 import { formatDate } from '../format';
 import { ISSUE_LABELS, TYPE_LABELS } from '../labels';
 
-type State = { status: 'loading' } | { status: 'error'; message: string } | { status: 'ok'; finding: Finding; related: Finding[] };
+type State =
+  { status: 'loading' } | { status: 'error'; message: string } | { status: 'ok'; finding: Finding; related: Finding[] };
 
 export function FindingPage() {
   const { id = '' } = useParams();
@@ -15,15 +16,21 @@ export function FindingPage() {
 
   useEffect(() => {
     const ctrl = new AbortController();
+
     setState({ status: 'loading' });
     api
       .finding(id, ctrl.signal)
       .then((r) => setState({ status: 'ok', ...r }))
       .catch((e: Error) => {
-        if (e.name === 'AbortError') return;
+        if (e.name === 'AbortError') {
+          return;
+        }
+
         const notFound = e instanceof ApiError && e.status === 404;
+
         setState({ status: 'error', message: notFound ? `Leidu ${id} ei leitud.` : e.message });
       });
+
     return () => ctrl.abort();
   }, [id]);
 
@@ -33,8 +40,23 @@ export function FindingPage() {
     </Link>
   );
 
-  if (state.status === 'loading') return <section className="detail">{backLink}<p className="muted">Laadin…</p></section>;
-  if (state.status === 'error') return <section className="detail">{backLink}<p className="state error">{state.message}</p></section>;
+  if (state.status === 'loading') {
+    return (
+      <section className="detail">
+        {backLink}
+        <p className="muted">Laadin…</p>
+      </section>
+    );
+  }
+
+  if (state.status === 'error') {
+    return (
+      <section className="detail">
+        {backLink}
+        <p className="state error">{state.message}</p>
+      </section>
+    );
+  }
 
   const { finding: f, related } = state;
   const raw: [string, string, string][] = [

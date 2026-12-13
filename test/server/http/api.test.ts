@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { testApp } from '../helpers.js';
 
 let app: FastifyInstance;
+
 beforeAll(async () => {
   app = await testApp();
 });
@@ -13,8 +14,10 @@ const get = (url: string) => app.inject({ method: 'GET', url });
 describe('GET /api/findings', () => {
   it('searches with q and highlights', async () => {
     const res = await get('/api/findings?q=ookull');
+
     expect(res.statusCode).toBe(200);
     const body = res.json();
+
     expect(body.total).toBe(17);
     expect(body.items[0].highlights.entity).toEqual([[0, 6]]);
     expect(body.items[0].finding.entity).toBe('Öökull');
@@ -22,6 +25,7 @@ describe('GET /api/findings', () => {
 
   it('handles URL-encoded Estonian query', async () => {
     const res = await get(`/api/findings?q=${encodeURIComponent('Öökull')}`);
+
     expect(res.json().total).toBe(17);
   });
 
@@ -29,17 +33,20 @@ describe('GET /api/findings', () => {
     const a = (await get('/api/findings?type=ip,domain&limit=1')).json();
     const b = (await get('/api/findings?type=ip&type=domain&limit=1')).json();
     const ip = (await get('/api/findings?type=ip&limit=1')).json();
+
     expect(a.total).toBe(b.total);
     expect(a.total).toBeGreaterThan(ip.total);
   });
 
   it('filters by case and dates', async () => {
     const r = (await get('/api/findings?caseId=C-104&from=2026-09-01&to=2026-12-31&limit=200')).json();
+
     expect(r.items.map((h: { finding: { id: string } }) => h.finding.id)).toContain('F-10906');
   });
 
   it('rejects unknown type and bad dates', async () => {
     const t = await get('/api/findings?type=foo');
+
     expect(t.statusCode).toBe(400);
     expect(t.json().error).toMatch(/foo/);
     expect((await get('/api/findings?from=garbage')).statusCode).toBe(400);
@@ -61,8 +68,10 @@ describe('GET /api/findings', () => {
 describe('GET /api/findings/:id', () => {
   it('gets finding with related findings', async () => {
     const res = await get('/api/findings/F-10315');
+
     expect(res.statusCode).toBe(200);
     const body = res.json();
+
     expect(body.finding.entity).toBe('Öökull');
     expect(body.related).toHaveLength(16);
     expect(body.related.every((f: { id: string }) => f.id !== 'F-10315')).toBe(true);
@@ -76,6 +85,7 @@ describe('GET /api/findings/:id', () => {
 
   it('404 for unknown id', async () => {
     const res = await get('/api/findings/F-0');
+
     expect(res.statusCode).toBe(404);
     expect(res.json().error).toBeTruthy();
   });
@@ -84,22 +94,26 @@ describe('GET /api/findings/:id', () => {
 describe('lists', () => {
   it('lists cases', async () => {
     const cases = (await get('/api/cases')).json();
+
     expect(cases.length).toBe(40);
     expect(cases[0]).toMatchObject({ caseId: 'C-101' });
   });
 
   it('lists types', async () => {
     const types = (await get('/api/types')).json();
+
     expect(types).toHaveLength(6);
   });
 
   it('returns data quality stats', async () => {
     const stats = (await get('/api/stats')).json();
+
     expect(stats).toMatchObject({ rawCount: 1032, findingCount: 1002, mergedCount: 30 });
   });
 
   it('unknown api route is JSON 404', async () => {
     const res = await get('/api/nope');
+
     expect(res.statusCode).toBe(404);
     expect(res.headers['content-type']).toMatch(/json/);
   });
@@ -108,6 +122,7 @@ describe('lists', () => {
 describe('date filters in the UI time zone', () => {
   it('a finding at 01:28 Tallinn time on Oct 1 is in from=2026-10-01', async () => {
     const r = (await get('/api/findings?from=2026-10-01&to=2026-10-01&limit=200')).json();
+
     expect(r.items.map((h: { finding: { id: string } }) => h.finding.id)).toContain('F-10318');
   });
 });

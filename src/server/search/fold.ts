@@ -5,13 +5,22 @@
  */
 export function foldChar(ch: string): string {
   const folded = ch.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
-  if (folded.length === ch.length) return folded;
+
+  if (folded.length === ch.length) {
+    return folded;
+  }
+
   const lower = ch.toLowerCase();
+
   return lower.length === ch.length ? lower : ch;
 }
 
 export function foldText(s: string): string {
   let out = '';
-  for (const ch of s) out += foldChar(ch);
+
+  for (const ch of s) {
+    out += foldChar(ch);
+  }
+
   return out;
 }

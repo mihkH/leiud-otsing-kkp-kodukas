@@ -5,6 +5,7 @@ import { installShutdownHandlers } from '../../src/server/shutdown.js';
 function fakes(close: () => Promise<void> = async () => {}) {
   const proc = Object.assign(new EventEmitter(), { exit: vi.fn() });
   const app = { close: vi.fn(close), log: { info: vi.fn(), error: vi.fn() } };
+
   return { proc, app };
 }
 
@@ -14,6 +15,7 @@ describe('installShutdownHandlers', () => {
   for (const signal of ['SIGINT', 'SIGTERM'] as const) {
     it(`closes the server and exits 0 on ${signal}`, async () => {
       const { proc, app } = fakes();
+
       installShutdownHandlers(app, proc);
       proc.emit(signal);
       await tick();
@@ -26,6 +28,7 @@ describe('installShutdownHandlers', () => {
     const { proc, app } = fakes(async () => {
       throw new Error('boom');
     });
+
     installShutdownHandlers(app, proc);
     proc.emit('SIGTERM');
     await tick();
@@ -35,6 +38,7 @@ describe('installShutdownHandlers', () => {
   it('forces exit 1 when closing hangs past the timeout', async () => {
     vi.useFakeTimers();
     const { proc, app } = fakes(() => new Promise<void>(() => {}));
+
     installShutdownHandlers(app, proc, 5000);
     proc.emit('SIGTERM');
     vi.advanceTimersByTime(5000);
@@ -44,6 +48,7 @@ describe('installShutdownHandlers', () => {
 
   it('a second signal exits immediately', async () => {
     const { proc, app } = fakes(() => new Promise<void>(() => {}));
+
     installShutdownHandlers(app, proc);
     proc.emit('SIGINT');
     proc.emit('SIGINT');

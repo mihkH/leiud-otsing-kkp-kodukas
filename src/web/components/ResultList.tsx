@@ -7,6 +7,7 @@ import { IssueFlag } from './IssueFlag';
 
 export function ResultList({ items }: { items: SearchResult['items'] }) {
   const location = useLocation();
+
   return (
     <div className="scroll">
       <table className="results stack">
@@ -38,7 +39,9 @@ export function ResultList({ items }: { items: SearchResult['items'] }) {
                 {f.caseIds.join(', ') || '—'}
               </td>
               <td data-l="Märkmed" className="notes">
-                <div>{f.notes ? <Highlight text={f.notes} ranges={highlights.notes} /> : <span className="muted">—</span>}</div>
+                <div>
+                  {f.notes ? <Highlight text={f.notes} ranges={highlights.notes} /> : <span className="muted">—</span>}
+                </div>
               </td>
             </tr>
           ))}

@@ -9,15 +9,23 @@ export async function registerApi(app: FastifyInstance, store: FindingsStore): P
     try {
       return index.search(parseSearchParams(req.query as Record<string, string | string[]>));
     } catch (err) {
-      if (err instanceof BadRequestError) return reply.code(400).send({ error: err.message });
+      if (err instanceof BadRequestError) {
+        return reply.code(400).send({ error: err.message });
+      }
+
       throw err;
     }
   });
 
   app.get<{ Params: { id: string } }>('/api/findings/:id', async (req, reply) => {
     const finding = index.get(req.params.id);
-    if (!finding) return reply.code(404).send({ error: `Leidu ${req.params.id} ei leitud` });
+
+    if (!finding) {
+      return reply.code(404).send({ error: `Leidu ${req.params.id} ei leitud` });
+    }
+
     const related = index.byEntity(finding.entity).filter((f) => f.id !== finding.id);
+
     return { finding, related };
   });
 

@@ -9,7 +9,11 @@ export function SourceLink({ finding }: { finding: Finding }) {
       </a>
     );
   }
-  if (!finding.rawSourceUrl.trim()) return <span className="muted">Allikas puudub</span>;
+
+  if (!finding.rawSourceUrl.trim()) {
+    return <span className="muted">Allikas puudub</span>;
+  }
+
   return (
     <span className="unsafe">
       <code>{finding.rawSourceUrl}</code> <span className="muted">(ebaturvaline link, ei avata)</span>

@@ -22,6 +22,12 @@ export function isCompound(word: string): boolean {
  */
 export function indexTokens(text: string): string[] {
   const tokens = text.split(SEPARATORS).filter(Boolean);
-  for (const w of words(text)) if (isCompound(w)) tokens.push(w);
+
+  for (const w of words(text)) {
+    if (isCompound(w)) {
+      tokens.push(w);
+    }
+  }
+
   return tokens;
 }

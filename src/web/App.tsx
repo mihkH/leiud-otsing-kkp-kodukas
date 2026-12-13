@@ -9,13 +9,22 @@ export function App() {
         <Link to="/" className="brand">
           Leidude otsing
         </Link>
-        <span className="tagline">Uurimiste käigus kogutud domeenid, IP-d, e-postid, kasutajanimed, pseudonüümid ja rahakotid</span>
+        <span className="tagline">
+          Uurimiste käigus kogutud domeenid, IP-d, e-postid, kasutajanimed, pseudonüümid ja rahakotid
+        </span>
       </header>
       <main>
         <Routes>
           <Route path="/" element={<SearchPage />} />
           <Route path="/leid/:id" element={<FindingPage />} />
-          <Route path="*" element={<p className="state">Lehte ei leitud. <Link to="/">Tagasi otsingusse</Link></p>} />
+          <Route
+            path="*"
+            element={
+              <p className="state">
+                Lehte ei leitud. <Link to="/">Tagasi otsingusse</Link>
+              </p>
+            }
+          />
         </Routes>
       </main>
     </>

@@ -6,6 +6,10 @@ import type { NormalizeResult } from './types.js';
 export async function loadFindings(path: string): Promise<NormalizeResult> {
   const json: unknown = JSON.parse(await readFile(path, 'utf8'));
   const list = Array.isArray(json) ? json : (json as { findings?: unknown }).findings;
-  if (!Array.isArray(list)) throw new Error(`${path}: expected an array of findings`);
+
+  if (!Array.isArray(list)) {
+    throw new Error(`${path}: expected an array of findings`);
+  }
+
   return normalizeFindings(list);
 }

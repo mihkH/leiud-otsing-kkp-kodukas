@@ -7,6 +7,7 @@ let storePromise: Promise<FindingsStore> | undefined;
 
 export function realStore(): Promise<FindingsStore> {
   storePromise ??= loadFindings('findings.json').then(createStore);
+
   return storePromise;
 }
 

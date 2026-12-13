@@ -23,11 +23,17 @@ describe('issueDetail', () => {
   });
 
   it('shows case, url, id and merge details', () => {
-    expect(issueDetail(finding({ rawCaseId: ' c-117', caseIds: ['C-117'] }), 'case_id_normalized')).toBe('" c-117" → C-117');
-    expect(issueDetail(finding({ rawCaseId: ['C-104', 'C-122'], caseIds: ['C-104', 'C-122'] }), 'multiple_cases')).toBe('C-104, C-122');
+    expect(issueDetail(finding({ rawCaseId: ' c-117', caseIds: ['C-117'] }), 'case_id_normalized')).toBe(
+      '" c-117" → C-117',
+    );
+    expect(issueDetail(finding({ rawCaseId: ['C-104', 'C-122'], caseIds: ['C-104', 'C-122'] }), 'multiple_cases')).toBe(
+      'C-104, C-122',
+    );
     expect(issueDetail(finding({ rawSourceUrl: 'javascript:alert(1)' }), 'url_unsafe')).toBe('javascript:alert(1)');
     expect(issueDetail(finding({ id: 'F-10401~2', rawId: 'F-10401' }), 'duplicate_id')).toBe('F-10401 → F-10401~2');
-    expect(issueDetail(finding({ duplicateIds: ['F-20005', 'F-20006'] }), 'merged_duplicates')).toBe('F-20005, F-20006');
+    expect(issueDetail(finding({ duplicateIds: ['F-20005', 'F-20006'] }), 'merged_duplicates')).toBe(
+      'F-20005, F-20006',
+    );
     expect(issueDetail(finding(), 'missing_notes')).toBeNull();
   });
 });
@@ -35,6 +41,7 @@ describe('issueDetail', () => {
 describe('IssueFlag', () => {
   it('renders nothing for a clean finding', () => {
     const { container } = render(<IssueFlag finding={finding()} />);
+
     expect(container.textContent).toBe('');
   });
 
@@ -42,6 +49,7 @@ describe('IssueFlag', () => {
     render(<IssueFlag finding={corrected} />);
     const flag = screen.getByRole('button', { name: /korrastatud/ });
     const tip = screen.getByRole('tooltip', { hidden: true });
+
     expect(flag.getAttribute('aria-describedby')).toBe(tip.id);
     expect(tip.textContent).toContain('Märgitud tüüp ei vastanud olemi kujule');
     expect(tip.textContent).toContain('"Domain" → IP');
@@ -52,6 +60,7 @@ describe('IssueFlag', () => {
   it('opens on click/tap and closes on Escape', () => {
     render(<IssueFlag finding={corrected} />);
     const flag = screen.getByRole('button', { name: /korrastatud/ });
+
     expect(flag.getAttribute('aria-expanded')).toBe('false');
     fireEvent.click(flag);
     expect(flag.getAttribute('aria-expanded')).toBe('true');
@@ -62,6 +71,7 @@ describe('IssueFlag', () => {
   it('opens on hover and keyboard focus', () => {
     render(<IssueFlag finding={corrected} />);
     const flag = screen.getByRole('button', { name: /korrastatud/ });
+
     fireEvent.mouseEnter(flag);
     expect(flag.getAttribute('aria-expanded')).toBe('true');
     fireEvent.keyDown(flag, { key: 'Escape' });
@@ -71,8 +81,11 @@ describe('IssueFlag', () => {
 
   it('shows hostile raw values as text', () => {
     const { container } = render(
-      <IssueFlag finding={finding({ sourceUrl: null, rawSourceUrl: 'data:text/html,<h1>hi</h1>', dataIssues: ['url_unsafe'] })} />,
+      <IssueFlag
+        finding={finding({ sourceUrl: null, rawSourceUrl: 'data:text/html,<h1>hi</h1>', dataIssues: ['url_unsafe'] })}
+      />,
     );
+
     expect(container.querySelector('h1')).toBeNull();
     expect(container.textContent).toContain('data:text/html,<h1>hi</h1>');
   });

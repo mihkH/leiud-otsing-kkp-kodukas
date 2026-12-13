@@ -15,13 +15,16 @@ const base = {
 
 function one(overrides: Record<string, unknown>) {
   const { findings } = normalizeFindings([{ ...base, ...overrides }]);
+
   expect(findings).toHaveLength(1);
+
   return findings[0]!;
 }
 
 describe('normalizeFindings', () => {
   it('keeps a clean record as is', () => {
     const f = one({});
+
     expect(f).toMatchObject({
       id: 'F-1',
       caseIds: ['C-101'],
@@ -36,6 +39,7 @@ describe('normalizeFindings', () => {
 
   it('normalizes type case/whitespace and ipv4', () => {
     const f = one({ entity: 'tundra.pixel@harbor-drift.test', type: ' email ' });
+
     expect(f.type).toBe('email');
     expect(f.rawType).toBe(' email ');
     expect(f.dataIssues).toContain('type_normalized');
@@ -44,6 +48,7 @@ describe('normalizeFindings', () => {
 
   it('corrects contradicted type from entity shape', () => {
     const f = one({ entity: '192.0.2.14', type: 'Domain' });
+
     expect(f.type).toBe('ip');
     expect(f.dataIssues).toContain('type_corrected');
     expect(one({ entity: 'tundra-ember.test', type: 'ipv4' }).type).toBe('domain');
@@ -57,6 +62,7 @@ describe('normalizeFindings', () => {
 
   it('keeps alias label for handle-shaped entity (alias can be anything)', () => {
     const f = one({ entity: 'cobalt_harbor31', type: 'ALIAS' });
+
     expect(f.type).toBe('alias');
     expect(f.dataIssues).not.toContain('type_corrected');
   });
@@ -73,12 +79,14 @@ describe('normalizeFindings', () => {
 
   it('trims entity whitespace', () => {
     const f = one({ entity: '  onyx-quill.test ' });
+
     expect(f.entity).toBe('onyx-quill.test');
     expect(f.dataIssues).toContain('entity_trimmed');
   });
 
   it('converts epoch ms to ISO UTC', () => {
     const f = one({ observedAt: 1789624672000 });
+
     expect(f.observedAt).toBe(new Date(1789624672000).toISOString());
     expect(f.rawObservedAt).toBe(1789624672000);
     expect(f.dataIssues).toContain('timestamp_epoch');
@@ -90,38 +98,47 @@ describe('normalizeFindings', () => {
 
   it('handles malformed caseIds', () => {
     const a = one({ caseId: ' c-117' });
+
     expect(a.caseIds).toEqual(['C-117']);
     expect(a.dataIssues).toContain('case_id_normalized');
     const b = one({ caseId: ['C-104', 'C-122'] });
+
     expect(b.caseIds).toEqual(['C-104', 'C-122']);
     expect(b.dataIssues).toContain('multiple_cases');
     const c = one({ caseId: null });
+
     expect(c.caseIds).toEqual([]);
     expect(c.dataIssues).toContain('missing_case');
   });
 
   it('handles missing notes', () => {
     const f = one({ notes: null });
+
     expect(f.notes).toBe('');
     expect(f.dataIssues).toContain('missing_notes');
     const { notes: _omit, ...withoutNotes } = base;
+
     expect(normalizeFindings([withoutNotes]).findings[0]!.dataIssues).toContain('missing_notes');
   });
 
   it('never links unsafe URLs', () => {
     for (const url of ['javascript://comment%0Aalert(1)', 'data:text/html,<h1>hi</h1>']) {
       const f = one({ sourceUrl: url });
+
       expect(f.sourceUrl).toBeNull();
       expect(f.rawSourceUrl).toBe(url);
       expect(f.dataIssues).toContain('url_unsafe');
     }
+
     const empty = one({ sourceUrl: '' });
+
     expect(empty.sourceUrl).toBeNull();
     expect(empty.dataIssues).toContain('url_missing');
   });
 
   it('assumes https for scheme-less URL', () => {
     const f = one({ sourceUrl: 'forum.example/thread/88' });
+
     expect(f.sourceUrl).toBe('https://forum.example/thread/88');
     expect(f.dataIssues).toContain('url_scheme_assumed');
   });
@@ -135,8 +152,10 @@ describe('normalizeFindings', () => {
       { ...orig, id: 'F-20008', observedAt: new Date(1791061263000).toISOString() },
     ];
     const { findings, aliases, stats } = normalizeFindings([...variants, orig]);
+
     expect(findings).toHaveLength(1);
     const f = findings[0]!;
+
     expect(f.id).toBe('F-10048');
     expect(f.entity).toBe('flat-pixel.test');
     expect(f.duplicateIds).toEqual(['F-20005', 'F-20006', 'F-20007', 'F-20008']);
@@ -151,11 +170,13 @@ describe('normalizeFindings', () => {
       { ...base, id: 'F-2', caseId: 'C-102' },
       { ...base, id: 'F-3', observedAt: '2026-10-05T16:46:12Z' },
     ]);
+
     expect(findings).toHaveLength(3);
   });
 
   it('renames reused ids', () => {
     const { findings } = normalizeFindings([base, { ...base, entity: '192.0.2.1', type: 'ip' }]);
+
     expect(findings.map((f) => f.id)).toEqual(['F-1', 'F-1~2']);
     expect(findings[1]!.rawId).toBe('F-1');
     expect(findings[1]!.dataIssues).toContain('duplicate_id');
@@ -164,6 +185,7 @@ describe('normalizeFindings', () => {
 
   it('skips records that are not objects', () => {
     const { findings, stats } = normalizeFindings([null, 'x', base]);
+
     expect(findings).toHaveLength(1);
     expect(stats.skippedCount).toBe(2);
   });
@@ -171,6 +193,7 @@ describe('normalizeFindings', () => {
 
 describe('real dataset', () => {
   let r: NormalizeResult;
+
   beforeAll(async () => {
     r = await loadFindings('findings.json');
   });
@@ -190,6 +213,7 @@ describe('real dataset', () => {
 
   it('has unique ids, including renamed reused ones', () => {
     const ids = r.findings.map((f) => f.id);
+
     expect(new Set(ids).size).toBe(ids.length);
     expect(ids).toContain('F-10401~2');
     expect(ids).toContain('F-10578~2');
@@ -197,6 +221,7 @@ describe('real dataset', () => {
 
   it('has only canonical types and UTC timestamps', () => {
     const types = new Set(['ip', 'domain', 'email', 'wallet', 'handle', 'alias']);
+
     for (const f of r.findings) {
       expect(types.has(f.type)).toBe(true);
       expect(f.observedAt).toMatch(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.000Z$/);
@@ -205,6 +230,7 @@ describe('real dataset', () => {
 
   it('keeps hostile data verbatim but unlinked', () => {
     const byId = new Map(r.findings.map((f) => [f.id, f]));
+
     expect(byId.get('F-10748')!.sourceUrl).toBeNull();
     expect(byId.get('F-10062')!.notes).toContain('<script>');
   });

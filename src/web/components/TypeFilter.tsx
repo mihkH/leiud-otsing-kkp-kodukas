@@ -8,7 +8,9 @@ interface Props {
 }
 
 export function TypeFilter({ counts, selected, onChange }: Props) {
-  const toggle = (t: FindingType) => onChange(selected.includes(t) ? selected.filter((s) => s !== t) : [...selected, t]);
+  const toggle = (t: FindingType) =>
+    onChange(selected.includes(t) ? selected.filter((s) => s !== t) : [...selected, t]);
+
   return (
     <fieldset className="types">
       <legend>Tüüp</legend>

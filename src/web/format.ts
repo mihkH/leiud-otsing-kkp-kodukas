@@ -9,8 +9,12 @@ const dateTime = new Intl.DateTimeFormat('et-EE', {
 
 /** Formats an ISO timestamp in Estonian time, e.g. "25.09.2026 11:41". */
 export function formatDate(iso: string | null): string {
-  if (!iso) return '—';
+  if (!iso) {
+    return '—';
+  }
+
   const d = new Date(iso);
+
   return Number.isNaN(d.getTime()) ? '—' : dateTime.format(d);
 }
 

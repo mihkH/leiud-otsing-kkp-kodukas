@@ -18,6 +18,7 @@ export function loadConfig(env: Env = process.env): Config {
     .split(',')
     .map((o) => o.trim())
     .filter(Boolean);
+
   return {
     port,
     host: env.HOST || '127.0.0.1',

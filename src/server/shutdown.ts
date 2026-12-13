@@ -19,14 +19,17 @@ export function installShutdownHandlers(app: Closable, proc: ProcessLike = proce
   const onSignal = (signal: string) => {
     if (stopping) {
       proc.exit(1);
+
       return;
     }
+
     stopping = true;
     app.log.info({ signal }, 'Sulgen serveri');
     const force = setTimeout(() => {
       app.log.error({ timeoutMs }, 'Server ei sulgunud õigel ajal, väljun jõuga');
       proc.exit(1);
     }, timeoutMs);
+
     force.unref?.();
     app
       .close()
@@ -37,6 +40,7 @@ export function installShutdownHandlers(app: Closable, proc: ProcessLike = proce
       })
       .finally(() => clearTimeout(force));
   };
+
   proc.on('SIGINT', () => onSignal('SIGINT'));
   proc.on('SIGTERM', () => onSignal('SIGTERM'));
 }

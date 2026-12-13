@@ -15,7 +15,11 @@ export class ApiError extends Error {
 async function getJson<T>(url: string, signal?: AbortSignal): Promise<T> {
   const res = await fetch(url, { signal });
   const body = await res.json().catch(() => null);
-  if (!res.ok) throw new ApiError((body as { error?: string } | null)?.error ?? `Päring ebaõnnestus (${res.status})`, res.status);
+
+  if (!res.ok) {
+    throw new ApiError((body as { error?: string } | null)?.error ?? `Päring ebaõnnestus (${res.status})`, res.status);
+  }
+
   return body as T;
 }
 

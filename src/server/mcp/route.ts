@@ -25,13 +25,22 @@ export function registerMcp(app: FastifyInstance, store: FindingsStore, config: 
     handler: async (req, reply) => {
       reply.hijack();
       const origin = req.headers.origin;
+
       if (origin !== undefined && !allowed.has(origin)) {
         // Written raw (chunked, like the SDK's own responses): some local antivirus
         // HTTP proxies rewrite fixed-length responses on */mcp paths and corrupt them.
         reply.raw.writeHead(403, { 'content-type': 'application/json' });
-        reply.raw.end(JSON.stringify({ jsonrpc: '2.0', id: null, error: { code: -32600, message: `Forbidden: origin ${origin} is not allowed` } }));
+        reply.raw.end(
+          JSON.stringify({
+            jsonrpc: '2.0',
+            id: null,
+            error: { code: -32600, message: `Forbidden: origin ${origin} is not allowed` },
+          }),
+        );
+
         return;
       }
+
       await node(req.raw, reply.raw, req.body);
     },
   });

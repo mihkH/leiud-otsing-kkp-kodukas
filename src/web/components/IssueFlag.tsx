@@ -34,21 +34,32 @@ export function IssueFlag({ finding }: { finding: Finding }) {
   };
 
   useLayoutEffect(() => {
-    if (!open) return setPos(null);
-    if (!btn.current || !tip.current) return;
+    if (!open) {
+      return setPos(null);
+    }
+
+    if (!btn.current || !tip.current) {
+      return;
+    }
+
     const b = btn.current.getBoundingClientRect();
     const t = tip.current.getBoundingClientRect();
     const left = Math.max(MARGIN, Math.min(b.left, window.innerWidth - t.width - MARGIN));
     const below = b.bottom + GAP;
     const fitsBelow = below + t.height <= window.innerHeight - MARGIN;
     const above = b.top - GAP - t.height;
+
     setPos({ left, top: !fitsBelow && above >= MARGIN ? above : below });
   }, [open]);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      return;
+    }
+
     window.addEventListener('scroll', hide, true);
     window.addEventListener('resize', hide);
+
     return () => {
       window.removeEventListener('scroll', hide, true);
       window.removeEventListener('resize', hide);
@@ -57,7 +68,9 @@ export function IssueFlag({ finding }: { finding: Finding }) {
 
   useEffect(() => () => clearTimeout(closeTimer.current), []);
 
-  if (finding.dataIssues.length === 0) return null;
+  if (finding.dataIssues.length === 0) {
+    return null;
+  }
 
   return (
     <span className={open ? 'issue-flag open' : 'issue-flag'} onMouseLeave={hideSoon}>
@@ -87,6 +100,7 @@ export function IssueFlag({ finding }: { finding: Finding }) {
         <ul>
           {finding.dataIssues.map((issue) => {
             const detail = issueDetail(finding, issue);
+
             return (
               <li key={issue}>
                 {ISSUE_LABELS[issue]}

@@ -24,50 +24,77 @@ export function SearchPage() {
 
   const update = (changes: Record<string, string | string[]>) => {
     const next = new URLSearchParams(params);
+
     for (const [key, value] of Object.entries(changes)) {
       next.delete(key);
-      for (const v of Array.isArray(value) ? value : [value]) if (v) next.append(key, v);
+
+      for (const v of Array.isArray(value) ? value : [value]) {
+        if (v) {
+          next.append(key, v);
+        }
+      }
     }
+
     setParams(next, { replace: true });
   };
 
   useEffect(() => {
-    api.types().then((list) => setTypeCounts(Object.fromEntries(list.map((t) => [t.type, t.count])))).catch(() => {});
-    api.cases().then(setCases).catch(() => {});
+    api
+      .types()
+      .then((list) => setTypeCounts(Object.fromEntries(list.map((t) => [t.type, t.count]))))
+      .catch(() => {});
+    api
+      .cases()
+      .then(setCases)
+      .catch(() => {});
   }, []);
 
   // Keep the box in sync when the URL changes (back/forward), and debounce typing into the URL.
   useEffect(() => setInput(q), [q]);
   useEffect(() => {
-    if (input === q) return;
+    if (input === q) {
+      return;
+    }
+
     const t = setTimeout(() => update({ q: input }), 250);
+
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [input]);
 
   const query = useMemo(() => {
     const p = new URLSearchParams(params);
+
     p.set('limit', String(PAGE));
+
     return p.toString();
   }, [params]);
 
   useEffect(() => {
     const ctrl = new AbortController();
+
     setLoading(true);
     setError(null);
     api
       .search(new URLSearchParams(query), ctrl.signal)
       .then((r) => setResult(r))
       .catch((e: Error) => {
-        if (e.name !== 'AbortError') setError(e.message);
+        if (e.name !== 'AbortError') {
+          setError(e.message);
+        }
       })
       .finally(() => setLoading(false));
+
     return () => ctrl.abort();
   }, [query]);
 
   const loadMore = () => {
-    if (!result) return;
+    if (!result) {
+      return;
+    }
+
     const p = new URLSearchParams(query);
+
     p.set('offset', String(result.items.length));
     setLoading(true);
     api
@@ -117,7 +144,11 @@ export function SearchPage() {
             <input id="to" type="date" value={to} onChange={(e) => update({ to: e.target.value })} />
           </label>
           {filtered && (
-            <button type="button" className="ghost" onClick={() => (setInput(''), setParams(new URLSearchParams(), { replace: true }))}>
+            <button
+              type="button"
+              className="ghost"
+              onClick={() => (setInput(''), setParams(new URLSearchParams(), { replace: true }))}
+            >
               Tühjenda
             </button>
           )}

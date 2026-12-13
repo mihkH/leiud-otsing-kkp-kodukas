@@ -32,9 +32,16 @@ export const SYNONYM_GROUPS: string[][] = [
 
 export function expandTerm(foldedTerm: string): string[] {
   const out = new Set([foldedTerm]);
+
   for (const group of SYNONYM_GROUPS) {
     const hit = group.some((m) => foldedTerm.startsWith(m) || (foldedTerm.length >= 4 && m.startsWith(foldedTerm)));
-    if (hit) for (const m of group) out.add(m);
+
+    if (hit) {
+      for (const m of group) {
+        out.add(m);
+      }
+    }
   }
+
   return [...out];
 }

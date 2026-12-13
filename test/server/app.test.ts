@@ -7,6 +7,7 @@ describe('app', () => {
   it('healthz returns ok', async () => {
     const app = await buildApp({ store: await realStore(), config: loadConfig({}) });
     const res = await app.inject({ url: '/healthz' });
+
     expect(res.statusCode).toBe(200);
     expect(res.json()).toEqual({ status: 'ok' });
     await app.close();
@@ -14,6 +15,7 @@ describe('app', () => {
 
   it('loadConfig reads env with defaults', () => {
     const c = loadConfig({ PORT: '4000', MCP_ALLOWED_ORIGINS: 'https://a.example, https://b.example' });
+
     expect(c.port).toBe(4000);
     expect(c.host).toBe('127.0.0.1');
     expect(c.findingsPath).toBe('./findings.json');

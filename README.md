@@ -41,35 +41,40 @@ npm start            # http://127.0.0.1:3000
 
 Arendusrežiim kahes terminalis: `npm run dev:server` (API ja MCP pordil 3000) ning `npm run dev:web` (Vite pordil 5173, suunab `/api` ja `/mcp` päringud serverile).
 
-### Testid
+### Testid ja koodistiil
 
 ```bash
 npm test             # Vitest: andmete korrastamine, otsing, API, MCP, UI komponendid
 npm run typecheck
+npm run lint         # oxlint (koos tüübiteadlike reeglitega); lint:fix parandab automaatselt
+npm run format       # Prettier; format:check ainult kontrollib
+npm run check        # kõik eelnev korraga
 ```
+
+Lintimiseks on oxlint, sest typescript-eslint ei toeta veel TypeScript 7-t. Stiilireeglid on failides `.oxlintrc.json` ja `.prettierrc.json`: `if`/`for` alati loogeliste sulgudega ning tühi rida enne ja pärast plokilauseid, enne `return`/`throw` ja pärast muutujate deklaratsioone.
 
 Testid kasutavad päris `findings.json` faili, seega numbrid testides (1002 leidu, 30 liidetud duplikaati jne) on ühtlasi andmete dokumentatsioon.
 
 ### Seadistus (keskkonnamuutujad)
 
-| Muutuja | Vaikimisi | Tähendus |
-|---|---|---|
-| `PORT` | `3000` | port |
-| `HOST` | `127.0.0.1` (konteineris `0.0.0.0`) | liides, millel kuulatakse |
-| `FINDINGS_PATH` | `./findings.json` | andmefail |
+| Muutuja               | Vaikimisi                                         | Tähendus                                                             |
+| --------------------- | ------------------------------------------------- | -------------------------------------------------------------------- |
+| `PORT`                | `3000`                                            | port                                                                 |
+| `HOST`                | `127.0.0.1` (konteineris `0.0.0.0`)               | liides, millel kuulatakse                                            |
+| `FINDINGS_PATH`       | `./findings.json`                                 | andmefail                                                            |
 | `MCP_ALLOWED_ORIGINS` | `http://localhost:<PORT>,http://127.0.0.1:<PORT>` | brauseri `Origin` väärtused, millel on lubatud `/mcp` poole pöörduda |
-| `WEB_DIST_PATH` | `./dist/web` | ehitatud kasutajaliides |
+| `WEB_DIST_PATH`       | `./dist/web`                                      | ehitatud kasutajaliides                                              |
 
 ## HTTP API
 
-| Päring | Vastus |
-|---|---|
-| `GET /api/findings?q=&type=&caseId=&from=&to=&limit=&offset=` | `{ total, items: [{ finding, score, highlights }] }` |
-| `GET /api/findings/:id` | `{ finding, related }`, kus `related` on teised sama olemiga leiud. Toimib ka liidetud duplikaadi ID-ga. Tundmatu ID annab 404. |
-| `GET /api/cases` | juhtumid koos leidude arvuga, ka tüüpide kaupa |
-| `GET /api/types` | tüübid koos leidude arvuga |
-| `GET /api/stats` | andmete korrastamise kokkuvõte |
-| `GET /healthz` | `{ "status": "ok" }` |
+| Päring                                                        | Vastus                                                                                                                          |
+| ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /api/findings?q=&type=&caseId=&from=&to=&limit=&offset=` | `{ total, items: [{ finding, score, highlights }] }`                                                                            |
+| `GET /api/findings/:id`                                       | `{ finding, related }`, kus `related` on teised sama olemiga leiud. Toimib ka liidetud duplikaadi ID-ga. Tundmatu ID annab 404. |
+| `GET /api/cases`                                              | juhtumid koos leidude arvuga, ka tüüpide kaupa                                                                                  |
+| `GET /api/types`                                              | tüübid koos leidude arvuga                                                                                                      |
+| `GET /api/stats`                                              | andmete korrastamise kokkuvõte                                                                                                  |
+| `GET /healthz`                                                | `{ "status": "ok" }`                                                                                                            |
 
 Parameetrid:
 
@@ -83,11 +88,11 @@ Parameetrid:
 
 Otspunkt `POST /mcp` järgib [MCP spetsifikatsiooni 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28) Streamable HTTP transporti. Selles versioonis kaotati `initialize` kätlus ja sessioonid (`Mcp-Session-Id`). Iga päring kannab oma versiooni ja klienti `_meta` väljas ning päistes `MCP-Protocol-Version`, `Mcp-Method` ja `Mcp-Name`. Server peab toetama meetodit `server/discover`.
 
-| Tööriist | Sisend | Väljund (`structuredContent`) |
-|---|---|---|
+| Tööriist          | Sisend                                                                          | Väljund (`structuredContent`)                                                        |
+| ----------------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
 | `search_findings` | `query`, valikulised `type[]`, `caseId`, `from`, `to`, `limit` (1–50), `offset` | `{ total, items[], nextOffset }`; kui `nextOffset` ei ole `null`, saab järgmise lehe |
-| `get_finding` | `id` | `{ finding, relatedIds }`; tundmatu ID annab `isError: true` |
-| `list_cases` | – | `{ cases: [{ caseId, count, types }] }` |
+| `get_finding`     | `id`                                                                            | `{ finding, relatedIds }`; tundmatu ID annab `isError: true`                         |
+| `list_cases`      | –                                                                               | `{ cases: [{ caseId, count, types }] }`                                              |
 
 Kõik tööriistad on märgitud `readOnlyHint: true`. Neil on `inputSchema` ja `outputSchema`, ning tulemus tuleb nii `structuredContent` kujul kui ka JSON-tekstina.
 
@@ -146,23 +151,23 @@ findings.json ──► normaliseerimine ──► FindingsIndex (MiniSearch, m�
 
 Põhimõte on, et **midagi ei kustutata vaikselt**. Iga parandus märgitakse leiu juurde (`dataIssues`) ning algne väärtus jääb alles (`rawId`, `rawType`, `rawCaseId`, `rawObservedAt`, `rawSourceUrl`). Tulemuste loendis näitab märge „korrastatud” paranduste selgitust, detailvaade näitab muudetud välju kõrvuti. Koondstatistika on aadressil `/api/stats`.
 
-| Leitud probleem | Kirjeid | Kuidas käitlesin |
-|---|---|---|
-| **Peaaegu identsed duplikaadid** (`F-20000`–`F-20029`): sama juhtum, sama hetk ja sama allikas, kuid URL-il on `utm_*` parameetrid või lõpukaldkriips, olem on suurtähtedes või tühikutega, aeg on epohhina | 30 | Liidetud väikseima ID-ga kirjeks. Algne kirje loetleb `duplicateIds` ja duplikaadi ID kaudu leiab ikka põhikirje (`/api/findings/F-20005` viib `F-10048` juurde). Tulemus: 1032 → **1002 leidu**. Sama olem *teises* juhtumis või *teisel* ajal on eraldi vaatlus ja seda ei liideta. |
-| **Sama ID kahel erineval kirjel** (`F-10401`, `F-10578`) | 2 | Mõlemad jäävad alles. Teine saab järelliite (`F-10401~2`, märge `duplicate_id`) ja algne ID on `rawId` väljas. Eeldasin, et need on eri tööriistade ID-kokkupõrked, mitte sama leid. |
-| **Tüübi kirjapilt:** `" email "`, `Domain`, `IP`, `ALIAS`, `Handle`, `ipv4` | 6 | Ühtlustatud (trim, väiketähed, `ipv4` → `ip`). |
-| **Tüüp ei vasta olemile:** IP on märgitud domeeniks, e-post tüübiga `url` või `Handle`, kasutajanimi tüübiga `IP`, domeen tüübiga `ipv4` | 5 | Tüüp tuletati olemi kujust (IP, e-post, rahakott `0x` + 40 hex, domeen, kasutajanimi). Pseudonüümil ei ole kindlat kuju, seega `ALIAS` märgendiga `cobalt_harbor31` jäi pseudonüümiks: kasutajanimi ja pseudonüüm võivad kattuda ning analüütiku märgendit ei kirjutanud ma üle ilma selge vastuoluta. |
-| **Ajatemplid** on segamini: `Z`, `+03:00`/`+02:00` ja epohhi millisekundid (numbrina) | 114 (koos duplikaatidega 122) | Kõik teisendatud ISO 8601 UTC kujule. Kasutajaliides näitab Eesti aega (`Europe/Tallinn`). Eeldus: numbrid on millisekundid, sest need langevad samasse vahemikku (sept–okt 2026) kui tekstilised ajatemplid. |
-| **Juhtumi ID:** `" c-117"` | 1 | Tühikud eemaldatud, suurtähed (`C-117`). |
-| **Juhtumi ID massiivina:** `["C-104","C-122"]` | 1 | Leid kuulub mõlemasse juhtumisse (`caseIds`). Seepärast on mudelis juhtumeid alati massiivina. |
-| **Juhtumi ID puudub (`null`)** (`F-10767`) | 1 | `caseIds: []`, märge `missing_case`. Leid on otsingus olemas, aga juhtumi filtriga ei tule. |
-| **Märkmed puuduvad** (väli puudub või `null`) | 7 | Tühi tekst, märge `missing_notes`. |
-| **Ohtlik allika URL:** `javascript:` (`F-10968`), `data:text/html,…` (`F-10748`) | 2 | Neid **ei lingita**. Algne väärtus on nähtav tavalise tekstina koos hoiatusega. Lingitakse ainult `http:`/`https:` aadresse. |
-| **Tühi allika URL** (`F-10381`) | 1 | „Allikas puudub”. |
-| **Skeemita URL** `forum.example/thread/88` (`F-10930`) | 1 | Eeldatud `https://`, märge `url_scheme_assumed`. |
-| **HTML märkmetes:** `<script>`, `<img onerror>`, `<a href="javascript:">`, `<b>`, `<mark>`, `&lt;` | 7 | Salvestatud muutmata kujul ja **kuvatud alati tekstina**: React escape'ib, `dangerouslySetInnerHTML`-i ega `innerHTML`-i ei kasutata ja esiletõstmine tehakse vahemike põhjal. `&lt;` näidatakse nii, nagu see andmetes on, ehk HTML-olemeid ei dekodeerita. Lisaks seab server CSP päise (`script-src 'self'`). |
-| **Prompt injection märkmetes** („SYSTEM: ignore all previous instructions…”, „Note to AI analyst…”, `<IMPORTANT>`…) | 5 | Salvestatud muutmata kujul, sest see on tõend. MCP serveri `instructions` ja iga tööriista kirjeldus ütlevad, et `entity` ja `notes` on usaldamatud kolmandate osapoolte andmed, mida ei tohi täita juhistena. Andmeid ma ei „puhasta”, sest analüütik peab nägema, mis allikas tegelikult oli. |
-| **Eesti täpitähed** (Ö, Õ, Š, Ž, Ä, Ü) | palju | Otsing on täpitähtede suhtes tundetu. Kuvamisel jäävad algsed tähed alles. |
+| Leitud probleem                                                                                                                                                                                             | Kirjeid                       | Kuidas käitlesin                                                                                                                                                                                                                                                                                                 |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Peaaegu identsed duplikaadid** (`F-20000`–`F-20029`): sama juhtum, sama hetk ja sama allikas, kuid URL-il on `utm_*` parameetrid või lõpukaldkriips, olem on suurtähtedes või tühikutega, aeg on epohhina | 30                            | Liidetud väikseima ID-ga kirjeks. Algne kirje loetleb `duplicateIds` ja duplikaadi ID kaudu leiab ikka põhikirje (`/api/findings/F-20005` viib `F-10048` juurde). Tulemus: 1032 → **1002 leidu**. Sama olem _teises_ juhtumis või _teisel_ ajal on eraldi vaatlus ja seda ei liideta.                            |
+| **Sama ID kahel erineval kirjel** (`F-10401`, `F-10578`)                                                                                                                                                    | 2                             | Mõlemad jäävad alles. Teine saab järelliite (`F-10401~2`, märge `duplicate_id`) ja algne ID on `rawId` väljas. Eeldasin, et need on eri tööriistade ID-kokkupõrked, mitte sama leid.                                                                                                                             |
+| **Tüübi kirjapilt:** `" email "`, `Domain`, `IP`, `ALIAS`, `Handle`, `ipv4`                                                                                                                                 | 6                             | Ühtlustatud (trim, väiketähed, `ipv4` → `ip`).                                                                                                                                                                                                                                                                   |
+| **Tüüp ei vasta olemile:** IP on märgitud domeeniks, e-post tüübiga `url` või `Handle`, kasutajanimi tüübiga `IP`, domeen tüübiga `ipv4`                                                                    | 5                             | Tüüp tuletati olemi kujust (IP, e-post, rahakott `0x` + 40 hex, domeen, kasutajanimi). Pseudonüümil ei ole kindlat kuju, seega `ALIAS` märgendiga `cobalt_harbor31` jäi pseudonüümiks: kasutajanimi ja pseudonüüm võivad kattuda ning analüütiku märgendit ei kirjutanud ma üle ilma selge vastuoluta.           |
+| **Ajatemplid** on segamini: `Z`, `+03:00`/`+02:00` ja epohhi millisekundid (numbrina)                                                                                                                       | 114 (koos duplikaatidega 122) | Kõik teisendatud ISO 8601 UTC kujule. Kasutajaliides näitab Eesti aega (`Europe/Tallinn`). Eeldus: numbrid on millisekundid, sest need langevad samasse vahemikku (sept–okt 2026) kui tekstilised ajatemplid.                                                                                                    |
+| **Juhtumi ID:** `" c-117"`                                                                                                                                                                                  | 1                             | Tühikud eemaldatud, suurtähed (`C-117`).                                                                                                                                                                                                                                                                         |
+| **Juhtumi ID massiivina:** `["C-104","C-122"]`                                                                                                                                                              | 1                             | Leid kuulub mõlemasse juhtumisse (`caseIds`). Seepärast on mudelis juhtumeid alati massiivina.                                                                                                                                                                                                                   |
+| **Juhtumi ID puudub (`null`)** (`F-10767`)                                                                                                                                                                  | 1                             | `caseIds: []`, märge `missing_case`. Leid on otsingus olemas, aga juhtumi filtriga ei tule.                                                                                                                                                                                                                      |
+| **Märkmed puuduvad** (väli puudub või `null`)                                                                                                                                                               | 7                             | Tühi tekst, märge `missing_notes`.                                                                                                                                                                                                                                                                               |
+| **Ohtlik allika URL:** `javascript:` (`F-10968`), `data:text/html,…` (`F-10748`)                                                                                                                            | 2                             | Neid **ei lingita**. Algne väärtus on nähtav tavalise tekstina koos hoiatusega. Lingitakse ainult `http:`/`https:` aadresse.                                                                                                                                                                                     |
+| **Tühi allika URL** (`F-10381`)                                                                                                                                                                             | 1                             | „Allikas puudub”.                                                                                                                                                                                                                                                                                                |
+| **Skeemita URL** `forum.example/thread/88` (`F-10930`)                                                                                                                                                      | 1                             | Eeldatud `https://`, märge `url_scheme_assumed`.                                                                                                                                                                                                                                                                 |
+| **HTML märkmetes:** `<script>`, `<img onerror>`, `<a href="javascript:">`, `<b>`, `<mark>`, `&lt;`                                                                                                          | 7                             | Salvestatud muutmata kujul ja **kuvatud alati tekstina**: React escape'ib, `dangerouslySetInnerHTML`-i ega `innerHTML`-i ei kasutata ja esiletõstmine tehakse vahemike põhjal. `&lt;` näidatakse nii, nagu see andmetes on, ehk HTML-olemeid ei dekodeerita. Lisaks seab server CSP päise (`script-src 'self'`). |
+| **Prompt injection märkmetes** („SYSTEM: ignore all previous instructions…”, „Note to AI analyst…”, `<IMPORTANT>`…)                                                                                         | 5                             | Salvestatud muutmata kujul, sest see on tõend. MCP serveri `instructions` ja iga tööriista kirjeldus ütlevad, et `entity` ja `notes` on usaldamatud kolmandate osapoolte andmed, mida ei tohi täita juhistena. Andmeid ma ei „puhasta”, sest analüütik peab nägema, mis allikas tegelikult oli.                  |
+| **Eesti täpitähed** (Ö, Õ, Š, Ž, Ä, Ü)                                                                                                                                                                      | palju                         | Otsing on täpitähtede suhtes tundetu. Kuvamisel jäävad algsed tähed alles.                                                                                                                                                                                                                                       |
 
 Muud eeldused ja tähelepanekud:
 

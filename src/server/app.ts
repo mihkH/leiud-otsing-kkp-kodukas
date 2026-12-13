@@ -34,13 +34,20 @@ export async function buildApp({ store, config, logger = false }: AppDeps): Prom
   registerMcp(app, store, config);
 
   const hasWeb = existsSync(path.join(config.webDistPath, 'index.html'));
-  if (hasWeb) await app.register(fastifyStatic, { root: path.resolve(config.webDistPath) });
+
+  if (hasWeb) {
+    await app.register(fastifyStatic, { root: path.resolve(config.webDistPath) });
+  }
 
   // Client-side routes (/leid/:id …) get index.html; files, API and MCP paths get a real 404.
   app.setNotFoundHandler(async (req, reply) => {
     const url = req.url.split('?')[0] ?? '';
     const isPage = req.method === 'GET' && !url.startsWith('/api/') && !url.startsWith('/mcp') && !path.extname(url);
-    if (hasWeb && isPage) return reply.type('text/html').sendFile('index.html');
+
+    if (hasWeb && isPage) {
+      return reply.type('text/html').sendFile('index.html');
+    }
+
     return reply.code(404).send({ error: 'Ei leitud' });
   });
 
