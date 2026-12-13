@@ -43,7 +43,7 @@ export class FindingsIndex {
   readonly findings: Finding[];
   private readonly byId = new Map<string, Finding>();
   private readonly aliases = new Map<string, string>();
-  private readonly mini: MiniSearch<{ id: string; entity: string; notes: string; type: string }>;
+  private readonly mini: MiniSearch<{ id: string; entity: string; notes: string; type: string; cases: string; findingId: string }>;
 
   constructor(result: NormalizeResult) {
     this.findings = result.findings;
@@ -51,7 +51,7 @@ export class FindingsIndex {
     for (const [from, to] of result.aliases) this.aliases.set(from.toUpperCase(), to.toUpperCase());
 
     this.mini = new MiniSearch({
-      fields: ['entity', 'notes', 'type'],
+      fields: ['entity', 'notes', 'type', 'cases', 'findingId'],
       tokenize: (text) => indexTokens(text),
       processTerm: (term) => foldText(term) || null,
       searchOptions: {
@@ -59,13 +59,22 @@ export class FindingsIndex {
         tokenize: (text) => [text],
         processTerm: (term) => term,
         // Type names match many findings, so they weigh least.
-        boost: { entity: 3, notes: 1, type: 0.5 },
+        boost: { entity: 3, notes: 1, type: 0.5, cases: 1, findingId: 5 },
         prefix: true,
         fuzzy: (term) => (term.length >= 5 && !/\d/.test(term) ? 0.2 : false),
         combineWith: 'AND',
       },
     });
-    this.mini.addAll(this.findings.map((f) => ({ id: f.id, entity: f.entity, notes: f.notes, type: TYPE_NAMES[f.type].join(' ') })));
+    this.mini.addAll(
+      this.findings.map((f) => ({
+        id: f.id,
+        entity: f.entity,
+        notes: f.notes,
+        type: TYPE_NAMES[f.type].join(' '),
+        cases: f.caseIds.join(' '),
+        findingId: [f.id, ...f.duplicateIds].join(' '),
+      })),
+    );
   }
 
   search(params: SearchParams): SearchResult {

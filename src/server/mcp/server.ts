@@ -66,7 +66,7 @@ export function createFindingsMcpServer(store: FindingsStore): McpServer {
     {
       title: 'Search findings',
       description:
-        'Free-text search over findings by entity, notes and type name (Estonian or English, prefix and typo tolerant; ' +
+        'Free-text search over findings by entity, notes, type name, case id or finding id (Estonian or English, prefix and typo tolerant; ' +
         'e.g. "wallet"/"rahakott" matches wallets), ' +
         'with optional filters. An empty query lists findings newest first. Results are paged: ' +
         'when nextOffset is not null, call again with offset=nextOffset to get the rest. ' +

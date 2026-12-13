@@ -156,6 +156,41 @@ describe('FindingsIndex.search', () => {
     });
   });
 
+  describe('finds findings by case id and finding id', () => {
+    const caseCount = (id: string) => index.listCases().find((c) => c.caseId === id)!.count;
+
+    it('C-116 → every finding of that case', () => {
+      const r = index.search({ q: 'C-116', limit: 200 });
+      expect(r.total).toBe(caseCount('C-116'));
+      expect(r.items.every((h) => h.finding.caseIds.includes('C-116'))).toBe(true);
+    });
+
+    it('is case-insensitive and finds multi-case findings', () => {
+      expect(index.search({ q: 'c-116' }).total).toBe(caseCount('C-116'));
+      expect(index.search({ q: 'C-122', limit: 200 }).items.map((h) => h.finding.id)).toContain('F-10906');
+    });
+
+    it('combines a case id with other words', () => {
+      const r = index.search({ q: 'C-116 phishing', limit: 200 });
+      expect(r.total).toBeGreaterThan(0);
+      expect(r.items.every((h) => h.finding.caseIds.includes('C-116') && /phishing|õngitsus/i.test(h.finding.notes))).toBe(true);
+    });
+
+    it('finds a finding by its id, first', () => {
+      expect(index.search({ q: 'F-10048' }).items[0]!.finding.id).toBe('F-10048');
+      expect(index.search({ q: 'f-10048' }).items[0]!.finding.id).toBe('F-10048');
+    });
+
+    it('a merged duplicate id finds the kept finding', () => {
+      expect(index.search({ q: 'F-20005' }).items[0]!.finding.id).toBe('F-10048');
+    });
+
+    it('finds both records of a reused id', () => {
+      const ids = index.search({ q: 'F-10401' }).items.map((h) => h.finding.id);
+      expect(ids).toEqual(expect.arrayContaining(['F-10401', 'F-10401~2']));
+    });
+  });
+
   it('empty query returns everything, newest first', () => {
     for (const q of [undefined, '', '   ']) {
       const r = index.search({ q, limit: 3 });
