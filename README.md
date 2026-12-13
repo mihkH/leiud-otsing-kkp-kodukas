@@ -2,10 +2,10 @@
 
 Väike veebirakendus ja MCP-server, millega analüütik saab otsida ja sirvida uurimiste käigus kogutud leide: domeene, IP-aadresse, e-posti aadresse, kasutajanimesid, pseudonüüme ja krüptorahakotte. Andmed tulevad failist `findings.json` (1032 kirjet, korrastamata kujul).
 
-- **Veebiliides:** otsingukast, otsingule vastava teksti esiletõstmine, filtrid (tüüp, juhtum, kuupäevad) ja leiu detailvaade koos lingiga allikale.
+- **Veebiliides:** otsingukast, otsingule vastava teksti esiletõstmine, filtrid (tüüp, juhtum, kuupäevad) ja leiu detailvaade koos lingiga allikale. Kui kirjet on korrastatud, on tulemuste loendis märge „korrastatud”, mille kohal kuvatakse selgitus: mis muudeti, miks ja kuidas (nt `"Domain" → IP`).
 - **HTTP API:** `/api/…` (vt allpool).
 - **MCP:** Streamable HTTP otspunktil `/mcp`, protokolli versioon **2026-07-28**. Tööriistad on `search_findings`, `get_finding` ja `list_cases`.
-- Otsing toimib eesti ja inglise keeles, täpitähtedega ja ilma (`ookull` leiab `Öökull`).
+- Otsing toimib eesti ja inglise keeles, täpitähtedega ja ilma (`ookull` leiab `Öökull`). Otsida saab olemi, märkmete, tüübi nime (`rahakott`, `wallet`), juhtumi ID (`C-116`) ja leiu ID (`F-10048`) järgi.
 
 ## Käivitamine
 
@@ -27,9 +27,9 @@ Seejärel ava <http://localhost:3000>. MCP-otspunkt on aadressil `http://localho
 - Peatamiseks vajuta **Ctrl+C** või anna teises terminalis käsk `podman stop <nimi>` (nimi on näha käsuga `podman ps`; `--name leiud` lisamisel saab kasutada nime `leiud`). Server sulgub SIGINT/SIGTERM peale korrektselt.
 - `--format docker` hoiab alles `HEALTHCHECK` juhise. Podmani vaikimisi OCI-formaat jätab selle välja, kuid rakendus töötab ka ilma selleta. `compose.yaml` määrab tervisekontrolli ka ise.
 - Windowsis (Podman + WSL2) ei pruugi `localhost` vastata, sest see lahendub IPv6 aadressiks `::1`. Sel juhul kasuta aadressi <http://127.0.0.1:3000>.
-- `podman compose` vajab eraldi compose-tööriista (`docker-compose` või `podman-compose`). Podman Desktop oskab selle paigaldada.
+- `podman compose` vajab eraldi compose-tööriista (`docker-compose` või `podman-compose`). Windowsis: `winget install -e --id Docker.DockerCompose` (Dockerit ennast see ei paigalda) või Podman Desktopi seadetest. Kui port 3000 on juba kasutusel (nt varem käivitatud konteiner), siis konteiner ei käivitu; vaata `podman ps`.
 
-Kontrollitud Podman 5.8 peal (Windows 11, WSL2): pilt ehitub, konteiner töötab mitte-root kasutajana (`node`), ning veebiliides, API ja MCP vastavad.
+Kontrollitud Podman 5.8 peal (Windows 11, WSL2): pilt ehitub (ka `podman compose` kaudu), konteiner töötab mitte-root kasutajana (`node`), tervisekontroll on `healthy`, veebiliides, API ja MCP vastavad ning nii Ctrl+C kui ka `podman stop` peatavad konteineri alla sekundiga.
 
 ### Ilma konteinerita (Node 22+)
 
@@ -116,7 +116,7 @@ findings.json ──► normaliseerimine ──► FindingsIndex (MiniSearch, m�
                     /api/* (Fastify)     /mcp (MCP SDK v2)     / (React build)
 ```
 
-Üks Node.js protsess, üks port ja üks konteiner. Käivitumisel loetakse JSON sisse, korrastatakse ja indekseeritakse. Kõik see võtab alla sekundi.
+Üks Node.js protsess, üks port ja üks konteiner. Käivitumisel loetakse JSON sisse, korrastatakse ja indekseeritakse. Kõik see võtab alla sekundi. Konteineris on Node protsess PID 1, mis ei saa vaikimisi signaalikäsitlust, seega server käsitleb SIGINT/SIGTERM signaale ise ja sulgub korrektselt (`src/server/shutdown.ts`).
 
 **Andmete hoidmine ja otsing: mälus olev indeks (MiniSearch).** Põhjused:
 
@@ -140,11 +140,11 @@ findings.json ──► normaliseerimine ──► FindingsIndex (MiniSearch, m�
 - **Eesti ja inglise keel:** väike käsitsi koostatud sõnastik märkmetes esinevate mõistete jaoks (phishing ↔ õngitsus, encrypted ↔ šifreeritud/krüpteeritud, login ↔ sisselogimine, domain ↔ domeen jne; vt `src/server/search/synonyms.ts`). See on teadlikult piiratud. Üldine tõlge või sünonüümid vajaksid päris keeletööriista.
 - **Tehnilised olemid:** IP, e-post, domeen ja kasutajanimi indekseeritakse nii tervikuna kui ka osadena. `198.51.100` leiab kõik selle võrgu aadressid ja `raven-tundra.test` leiab e-posti aadressi domeeni järgi. Rahakoti või muu olemi keskelt võetud lõik (vähemalt 3 märki) leitakse alamstringi otsinguga.
 - **Mitu sõna:** tulemuses peavad olema kõik sõnad (AND). Järjestus on asjakohasuse, seejärel aja järgi (uuemad eespool). Tühi päring näitab kõiki leide uuemad eespool.
-- **Esiletõstmine:** arvutatakse serveris samade reeglite järgi ja antakse edasi tähemärgivahemikena.
+- **Esiletõstmine:** arvutatakse serveris samade reeglite järgi ja antakse edasi tähemärgivahemikena. Esile tõstetakse vasted olemis ja märkmetes. Tüübi, juhtumi ID või leiu ID järgi leitud kirjetel esiletõstmist ei ole, sest need väärtused on tulemuses eraldi veergudes.
 
 ## Andmete käitlemine: eeldused ja kompromissid
 
-Põhimõte on, et **midagi ei kustutata vaikselt**. Iga parandus märgitakse leiu juurde (`dataIssues`) ning algne väärtus jääb alles (`rawId`, `rawType`, `rawCaseId`, `rawObservedAt`, `rawSourceUrl`). Detailvaade näitab muudetud välju kõrvuti. Koondstatistika on aadressil `/api/stats`.
+Põhimõte on, et **midagi ei kustutata vaikselt**. Iga parandus märgitakse leiu juurde (`dataIssues`) ning algne väärtus jääb alles (`rawId`, `rawType`, `rawCaseId`, `rawObservedAt`, `rawSourceUrl`). Tulemuste loendis näitab märge „korrastatud” paranduste selgitust, detailvaade näitab muudetud välju kõrvuti. Koondstatistika on aadressil `/api/stats`.
 
 | Leitud probleem | Kirjeid | Kuidas käitlesin |
 |---|---|---|
@@ -176,6 +176,17 @@ Muud eeldused ja tähelepanekud:
 
 Kui arvutis töötab AVG viirusetõrje veebikilp, võib see `localhost`-i HTTP-liiklust vahendada ja `/mcp` lõpuga teedel fikseeritud pikkusega vastuseid rikkuda: `content-length` asendatakse `transfer-encoding: chunked` päisega, kuid sisu jääb tükeldamata. Server saadab oma vead (nt 403) seepärast tükeldatult nagu SDK. Kui MCP-klient annab `/mcp` vastuste puhul parsimisvea, tasub seda kontrollida.
 
+### Teadaolevad piirangud
+
+Lõpliku koodiülevaatuse käigus leitud väiksemad asjad, mida ma teadlikult parandama ei hakanud:
+
+- Kui otsingukasti kirjutada ja 250 ms jooksul tüübifiltrit klõpsata, võib filtri valik kaduda (otsingu viivitusega uuendus kasutab vana olekut).
+- „Näita veel” päringut ei katkestata, kui otsing vahepeal muutub. Harva võib eelmise otsingu leht uutele tulemustele lisanduda.
+- Vea korral (nt käsitsi muudetud URL-is vigane kuupäev) jäävad eelmised tulemused veateate alla nähtavale.
+- MCP veateated tööriistades on eesti keeles, tööriistade kirjeldused inglise keeles.
+- Tundmatu `MCP-Protocol-Version` korral loetleb vanema protokolli varulahenduse veateade ainult 2025. aasta versioone (SDK sõnastus).
+- Kui tüüp on nii ühtlustatud kui ka parandatud (nt `Domain` → `ip`), on kirjel kaks märget ühe paranduse kohta.
+
 ## Mida edasi teeksin
 
 - Päris eesti keele morfoloogia (nt Vabamorf või Estnltk lemmad indekseerimisel) sünonüümisõnastiku asemel.
@@ -188,12 +199,17 @@ Kui arvutis töötab AVG viirusetõrje veebikilp, võib see `localhost`-i HTTP-l
 
 ```
 src/server/
-  data/      normaliseerimine (normalize.ts), tüübid, laadimine
-  search/    tokeniseerimine, täpitähtede eiramine, sünonüümid, indeks, esiletõstmine
-  http/      REST API ja parameetrite valideerimine
-  mcp/       MCP tööriistad ja /mcp marsruut
-  app.ts     Fastify koostamine, staatiline UI, turvapäised
-src/web/     React kasutajaliides
-test/        Vitest testid (server ja UI)
+  data/         normaliseerimine (normalize.ts), tüübid, laadimine
+  search/       tokeniseerimine, täpitähtede eiramine, sünonüümid, tüüpide nimed,
+                indeks (index.ts), esiletõstmine
+  http/         REST API ja parameetrite valideerimine (sh Eesti aja kuupäevad)
+  mcp/          MCP tööriistad ja /mcp marsruut (Origin-kontroll)
+  app.ts        Fastify koostamine, staatiline UI, turvapäised
+  shutdown.ts   korrektne sulgumine SIGINT/SIGTERM peale
+  main.ts       käivitus
+src/web/
+  pages/        otsinguleht ja leiu detailvaade
+  components/   tulemuste tabel, esiletõstmine, allika link, tüübifilter, „korrastatud” selgitus
+test/           Vitest testid (server ja UI)
 Containerfile, compose.yaml
 ```
