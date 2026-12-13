@@ -2,7 +2,19 @@ node_modules/
 dist/
 coverage/
 *.log
+*.tsbuildinfo
 .env
+.env.*
+
 # Contains personal application code; not for the public repo
 instructions.txt
 docs/
+
+# Local agent/tool state
+.superpowers/
+.claude/
+
+# OS and editor clutter (.vscode/ settings are shared on purpose)
+.DS_Store
+Thumbs.db
+.idea/
